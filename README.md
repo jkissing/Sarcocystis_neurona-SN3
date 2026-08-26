@@ -7,9 +7,9 @@ Bash Scripts:
 - SN3_restrucannot_protein_annotate_EnTAP_RRT.sh
 - SN3_restrucannot_protein_annotate_SignalP_RRT.sh
 - entap_config_RRT.ini
-- entap_run_RRT.params
+- entap_run_RRT.params  
 Python Scripts
 - Annotation_Call_RRT.py
-- InterPro_Annotation_Combined_RRT.py
+- InterPro_Annotation_Combined_RRT.py  
 R Scripts
-- R_Commands_Functional_Annotation_RRT.R
+- R_Commands_Functional_Annotation_RRT.R  
