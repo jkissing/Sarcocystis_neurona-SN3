@@ -14,4 +14,11 @@ Python Scripts
 - InterPro_Annotation_Combined_RRT.py
 
 R Scripts
-- R_Commands_Functional_Annotation_RRT.R  
+- R_Commands_Functional_Annotation_RRT.R
+
+## Repeat Analysis
+### Author: Rafeed Rahman Turjya
+Bash Scripts:
+- Genome_Nucmer_RRT.sh
+- Genome_RepeatMasker_RRT.sh
+
