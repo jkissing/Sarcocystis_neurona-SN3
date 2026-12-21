@@ -12,6 +12,7 @@ Bash Scripts:
 Python Scripts
 - Annotation_Call_RRT.py
 - InterPro_Annotation_Combined_RRT.py
+- Trim_SeqSearch_Description_RRT.py
 
 R Scripts
 - R_Commands_Functional_Annotation_RRT.R
