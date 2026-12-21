@@ -19,8 +19,8 @@ def is_empty(val):
 def determine_final_call(row):
     # --- RULE 1 ---
     # If a row has a value in "SeqSearch_Desc_clean"
-    if not is_empty(row['SeqSearch_Desc_clean']):
-        return row['SeqSearch_Desc_clean']
+    if not is_empty(row['SeqSearch_Description_Trimmed']):
+        return row['SeqSearch_Description_Trimmed']
     
     # --- RULE 2 ---
     # If no "SeqSearch_Desc_clean", but has a value in "InterPro_Call"
@@ -80,7 +80,7 @@ def main():
         
     # Verify mandatory columns exist before proceeding
     required_cols = [
-        'SeqSearch_Desc_clean', 'InterPro_Call', 'Database_EggNOG_Protein_Domains', 
+        'SeqSearch_Description_Trimmed', 'InterPro_Call', 'Database_EggNOG_Protein_Domains', 
         'Database_EggNOG_Description', 'Database_EggNOG_KEGG_KO', 
         'OrthoMCL_Orthogroup', 'SignalP_Prediction', 'DeepTMHMM_Prediction'
     ]

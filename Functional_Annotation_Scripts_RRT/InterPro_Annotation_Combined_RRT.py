@@ -1,100 +1,162 @@
 #Author: Rafeed Rahman Turjya
 #Address: Kissinger Lab, UGA
-#Upload Date: 08/24/2026
+#Upload Date: 12/21/2026
 #Script Description: Generate a single annotation call from Filtered InterPro results
 #Script Aim: Generate a single column called "InterPro_Call"
 #Note:Will need a specific input file as argument (Provided in Supplementary File 1)
-#Input File Generation: Manually on excel by only keeping hits with E-value less than 10E-5 that come from Pfam, SUPERFAMILY, PANTHER, or Gene3D
-#Disclaimer: Script generated using prompts in Google Gemini
+#Input File Generation: Manually on excel by only keeping hits with E-value less than 10E-5 that come from Pfam, SUPERFAMILY, PANTHER, or CATH-Gene3D
+#Disclaimer: Script generated using prompts in ChatGPT and Google Gemini
 
 #!/usr/bin/env python3
 """
-Script: interpro_call.py
-Description: Generates a two-column summary ('protein', 'InterPro_Call') from 
+Description: Generates a two-column summary ('Protein_ID', 'InterPro_Call') from 
              an InterPro tsv annotation file based on customized selection rules.
 """
 
 import argparse
 import sys
+
 import pandas as pd
 
-def process_protein_calls(group):
-    # Ensure E-Value is numeric for sorting/finding minimums safely
-    e_vals = pd.to_numeric(group['E-Value'], errors='coerce')
-    
-    # Pre-calculate condition masks
-    has_interpro = group['InterPro ID'] != '-'
-    is_pfam_or_ssf = group['DB'].str.lower().isin(['pfam', 'superfamily'])
 
-    # --- RULE 1 ---
-    # Rows with InterPro ID AND (DB is Pfam or Superfamily)
-    rule1_cond = has_interpro & is_pfam_or_ssf
-    rule1_rows = group[rule1_cond]
-    if not rule1_rows.empty:
-        # Avoid idxmin() crashing if all E-values are NaN by filling with infinity
-        idx = e_vals.loc[rule1_rows.index].fillna(float('inf')).idxmin()
-        return group.loc[idx, 'InterPro Description']
-    
-    # --- RULE 2 ---
-    # Rows with NO InterPro ID AND (DB is Pfam or Superfamily)
-    rule2_cond = (~has_interpro) & is_pfam_or_ssf
-    rule2_rows = group[rule2_cond]
-    if not rule2_rows.empty:
-        idx = e_vals.loc[rule2_rows.index].fillna(float('inf')).idxmin()
-        return group.loc[idx, 'Name']
-    
-    # --- RULE 3 ---
-    # Protein with NO Pfam or Superfamily in DB, but has rows with valid InterPro ID
-    rule3_cond = has_interpro
-    rule3_rows = group[rule3_cond]
-    if not rule3_rows.empty:
-        idx = e_vals.loc[rule3_rows.index].fillna(float('inf')).idxmin()
-        return group.loc[idx, 'InterPro Description']
-        
-    # --- RULE 4 ---
-    # Neither Pfam/Superfamily nor any InterPro ID matched
+REQUIRED_COLUMNS = {
+    "Protein_ID",
+    "Source_DB",
+    "Description",
+    "E-Value",
+    "InterPro_Entry",
+    "InterPro_Description",
+}
+
+# Database order takes precedence over E-value.
+# True means an InterPro ID must be present; False means it must be absent.
+# PANTHER and CATH-Gene3D require a usable InterPro description and have
+# no fallback tier for their database descriptions.
+PRIORITY = (
+    ("pfam", True),
+    ("pfam", False),
+    ("panther", True),
+    ("superfamily", True),
+    ("superfamily", False),
+    ("cath-gene3d", True),
+)
+
+
+def clean_value(value):
+    """Treat missing values, empty strings, and '-' as missing."""
+    if pd.isna(value):
+        return None
+
+    value = str(value).strip()
+    return None if value in ("", "-") else value
+
+
+def normalize_database(value):
+    """Normalize source names, including InterProScan's Gene3D label."""
+    value = clean_value(value)
+    if value is None:
+        return None
+
+    key = value.casefold().replace("-", "").replace("_", "")
+    key = "".join(key.split())
+
+    return {
+        "pfam": "pfam",
+        "panther": "panther",
+        "superfamily": "superfamily",
+        "gene3d": "cath-gene3d",
+        "cathgene3d": "cath-gene3d",
+    }.get(key)
+
+
+def process_protein_calls(group):
+    """Return the best usable description for one protein, or None."""
+    # Use unique positional labels for reliable selection, even when the
+    # function is called independently with duplicate DataFrame indices.
+    group = group.reset_index(drop=True)
+
+    sources = group["Source_DB"].map(normalize_database)
+    has_interpro = group["InterPro_Entry"].map(clean_value).notna()
+    interpro_descriptions = group["InterPro_Description"].map(clean_value)
+    database_descriptions = group["Description"].map(clean_value)
+
+    # Missing/nonnumeric E-values rank after numeric values. When all are
+    # missing, or several share the minimum, idxmin selects the first row.
+    e_values = pd.to_numeric(group["E-Value"], errors="coerce")
+    e_values = e_values.fillna(float("inf"))
+
+    for database, require_interpro in PRIORITY:
+        descriptions = (
+            interpro_descriptions if require_interpro
+            else database_descriptions
+        )
+
+        eligible = (
+            sources.eq(database)
+            & has_interpro.eq(require_interpro)
+            & descriptions.notna()
+        )
+
+        if eligible.any():
+            idx = e_values.loc[eligible].idxmin()
+            return descriptions.loc[idx]
+
     return None
+
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Process InterPro TSV data into a two-column summary per protein sequence."
+        description=(
+            "Process InterPro TSV data into a two-column summary "
+            "per protein sequence."
+        )
     )
     parser.add_argument(
-        '-i', '--input', 
-        required=True, 
-        help="Path to the input TSV file (e.g., SN3_all_InterPro_filtered_processed.tsv)"
+        "-i", "--input", required=True,
+        help="Path to the input TSV file",
     )
     parser.add_argument(
-        '-o', '--output', 
-        required=True, 
-        help="Path where the output TSV file should be saved"
+        "-o", "--output", required=True,
+        help="Path where the output TSV file should be saved",
     )
-    
     args = parser.parse_args()
 
     print(f"Reading input file: {args.input} ...")
     try:
-        # Load complete dataset
-        df = pd.read_csv(args.input, sep='\t', low_memory=False)
-    except Exception as e:
-        print(f"Error reading file: {e}", file=sys.stderr)
+        df = pd.read_csv(
+            args.input,
+            sep="\t",
+            low_memory=False,
+            dtype={"Protein_ID": "string"},
+        )
+    except Exception as exc:
+        print(f"Error reading file: {exc}", file=sys.stderr)
         sys.exit(1)
 
-    # Validate that required columns exist
-    required_cols = {'Protein', 'DB', 'Name', 'E-Value', 'InterPro ID', 'InterPro Description'}
-    missing_cols = required_cols - set(df.columns)
-    if missing_cols:
-        print(f"Error: Missing expected columns in input file: {missing_cols}", file=sys.stderr)
+    missing_columns = REQUIRED_COLUMNS - set(df.columns)
+    if missing_columns:
+        print(
+            "Error: Missing expected columns in input file: "
+            + ", ".join(sorted(missing_columns)),
+            file=sys.stderr,
+        )
         sys.exit(1)
 
     print("Processing rules across all unique protein groups...")
-    # Group by unique protein and apply the sequential rules
-    results = df.groupby('Protein', sort=False).apply(process_protein_calls).reset_index()
-    results.columns = ['protein', 'InterPro_Call']
+    # An explicit loop also handles a dataset whose calls are all None.
+    # sort=False preserves protein order as first encountered in the input.
+    results = pd.DataFrame(
+        [
+            (protein_id, process_protein_calls(group))
+            for protein_id, group in df.groupby("Protein_ID", sort=False)
+        ],
+        columns=["Protein_ID", "InterPro_Call"],
+    )
 
     print(f"Saving results to: {args.output} ...")
-    results.to_csv(args.output, sep='\t', index=False)
+    results.to_csv(args.output, sep="\t", index=False, na_rep="")
     print("Done!")
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     main()
