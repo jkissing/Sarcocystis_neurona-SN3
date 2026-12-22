@@ -1,4 +1,20 @@
-\#!/usr/bin/env Rscript
+#!/usr/bin/env Rscript
+
+# Author: Jamie K. Norris (original script and analysis).
+# Revised 22 Dec 2026 with the assistance of Claude (Anthropic). The analysis code of sections 2 to 10 is the original and is unchanged. What was changed:
+#   (1) the first line read "\#!/usr/bin/env Rscript" (a stray backslash), which R cannot parse; it is now a normal comment line;
+#   (2) the four input/output paths of section 1 can be given on the command line (the old ~/Desktop paths remain the defaults), and the tRNAscan-SE file can be given as a fifth argument;
+#   (3) this header.
+#
+# What the script does: it builds the table2asn-ready FASTA and GFF3 of the 2026 August annotation: it removes the contaminant sequence, names every sequence
+# (scaffold = at least one run of 10 or more N, otherwise contig; longest first; SN3v2_scaffold_NNN / SN3v2_contig_NNN), gives every gene, RNA, exon and CDS a new identifier and
+# the OLD locus tag SN3v2_NNNNN0, takes the product names from the curated workbook, normalizes them for NCBI, writes the gap and gap-overlap reports and runs the submission
+# preflight checks. The December 2026 curation (code_for_repository/ and R/01_final_annotation.R) starts from the result of this step; the final locus tags
+# SN3V2_<s|c>NNNGGGGGG replace the old ones, which are kept in Supplementary Data File 2.
+#
+# Usage:  Rscript supplementary_material_3.R [GFF3 FASTA XLSX OUTPUT_DIR [tRNAscan.out]]
+#   with no arguments the paths in section 1 below are used.
+# Needs: tidyverse, openxlsx, Biostrings.
 
 # ============================================================
 # Sarcocystis neurona SN3v2
@@ -19,28 +35,34 @@ suppressPackageStartupMessages({
 
 locus_prefix <- "SN3v2_"
 
-gff_path <- paste0(
+args <- commandArgs(trailingOnly = TRUE)    # optional: GFF3 FASTA XLSX OUTPUT_DIR [tRNAscan.out]
+
+gff_default <- paste0(
   "~/Desktop/PAPER_Kissinger/",
   "260509_Functional_Annotation_INTERPRO_MERGE/",
   "240510_2020SN3_Annotations_methioninecheck_05.gff3"
 )
 
-input_fasta_path <- paste0(
+fasta_default <- paste0(
   "~/Desktop/PAPER_Kissinger/",
   "260509_Functional_Annotation_INTERPRO_MERGE/table2asn/",
   "SN3_nonmt_genome_revised.fasta"
 )
 
-xlsx_input <- paste0(
+xlsx_default <- paste0(
   "~/Desktop/PAPER_Kissinger/",
   "260509_Functional_Annotation_INTERPRO_MERGE/table2asn/",
   "260809_CHECKED/SN3_Function_Structure_InterPro_JKN_3rdPass.xlsx"
 )
 
-output_dir <- paste0(
+outdir_default <- paste0(
   "~/Desktop/PAPER_Kissinger/260509_Functional_Annotation_INTERPRO_MERGE/table2asn/260809_CHECKED/260815_error_fix/260816/"
 )
 
+gff_path         <- if (length(args) >= 1) args[1] else gff_default
+input_fasta_path <- if (length(args) >= 2) args[2] else fasta_default
+xlsx_input       <- if (length(args) >= 3) args[3] else xlsx_default
+output_dir       <- if (length(args) >= 4) args[4] else outdir_default
 
 output_prefix <- "sneurona_assembly_renamed"
 output_fasta_path <- file.path(output_dir, paste0(output_prefix, ".fsa"))
@@ -59,7 +81,7 @@ output_internal_stops_path <- file.path(
   paste0(output_prefix, ".suspect_internal_stop_proteins.tsv")
 )
 
-trna_annotation_path <- file.path(
+trna_annotation_path <- if (length(args) >= 5) args[5] else file.path(
   output_dir,
   "../sneurona_assembly_renamed.tRNAscan.out"
 )
