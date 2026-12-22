@@ -9,7 +9,7 @@ Annotation files, scripts and figure code for the *Sarcocystis neurona* SN3_V2 g
 - SN3v2_proteins.faa - the 6,602 protein sequences
 - SN3v2_genome.tbl - the same annotation as an NCBI feature table
 - MD5SUMS - checksums of the files above
-- Genome FASTA (SN3v2_genome.fsa) - not stored here: the file (123 MiB) is larger than GitHub's 100 MiB limit for a normal file [where to get it: release, Zenodo DOI or GenBank accession: to add]
+- Genome FASTA (SN3v2_genome.fsa) - not stored here: the file (123 MiB) is larger than GitHub's 100 MiB limit for a normal file...
 
 Locus tags have the form `SN3V2_<s or c><NNN><GGGGGG>`: s = scaffold, c = contig, NNN = sequence number, GGGGGG = gene number along the sequence.
 Earlier locus tags are not in these files; the old-to-new table is Supplementary Data File 2 of the paper.
