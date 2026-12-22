@@ -67,7 +67,6 @@ Figure Scripts (folder figures):
 - suppfig9_mapping.R, suppfig9_coverage.R - Supplementary Figure 9
 
 Input Tables (folder inputs): decision tables, the coordinate adjustments and the curators' product table.
-Run order, inputs and the expected checksums and numbers are in [REPRODUCING.md](REPRODUCING.md).
 
 ## Assembly, De-hosting and Hi-C Scaffolding
 ### Author: Rodrigo de Paula Baptista
